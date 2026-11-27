@@ -199,7 +199,9 @@ def apply_manifest(k8s_api_client, create_temp_namespace):
     applied = []
 
     def _apply(manifest: str, namespace: str) -> None:
-        create_temp_namespace(namespace)
+        # Check whether namespace exists, if not create it
+        if not any(ns.metadata.name == namespace for ns in dynamic_client.resources.get(api_version="v1", kind="Namespace").get().items):
+            create_temp_namespace(namespace)
         with open(TEST_MANIFESTS_DIR / manifest, "r") as manifest_file:
             documents = [document for document in yaml.safe_load_all(manifest_file) if document is not None]
         if not documents:
@@ -211,10 +213,6 @@ def apply_manifest(k8s_api_client, create_temp_namespace):
                 api_version=document["apiVersion"], kind=document["kind"]
             )
             metadata = document["metadata"]
-            if not resource.namespaced:
-                raise ValueError(f"Cluster-scoped resource not supported: {document['kind']}")
-            if metadata.get("namespace", namespace) != namespace:
-                raise ValueError(f"Namespace mismatch for {document['kind']}/{metadata['name']}")
             resources.append((resource, document, metadata["name"]))
 
         for resource, document, name in resources:
@@ -228,7 +226,10 @@ def apply_manifest(k8s_api_client, create_temp_namespace):
     errors = []
     for resource, name, namespace in reversed(applied):
         try:
-            resource.delete(name=name, namespace=namespace)
+            if resource.namespaced:
+                resource.delete(name=name, namespace=namespace)
+            else:
+                resource.delete(name=name)
         except NotFoundError:
             continue
         except ApiException as exc:

@@ -12,6 +12,11 @@ else
     kind create cluster --config kind-config.yaml
 fi
 
+kubectl apply -f https://raw.githubusercontent.com/projectcalico/calico/v3.33.0/manifests/calico.yaml
+
+kubectl wait pod -l k8s-app=calico-node --namespace "kube-system" --for=create --timeout="${timeout}"
+kubectl wait pod -l k8s-app=calico-node --namespace "kube-system" --for=condition=Ready --timeout="${timeout}"
+
 if ! pgrep -f cloud-provider-kind >/dev/null; then
     nohup cloud-provider-kind >/tmp/cloud-provider-kind.log 2>&1 &
     echo "Started cloud-provider-kind in the background. Logs are in /tmp/cloud-provider-kind.log"

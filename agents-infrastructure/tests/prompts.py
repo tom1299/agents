@@ -36,6 +36,10 @@ CONNECTIVITY_ANALYSIS_SYSTEM_PROMPTS = {
         """
 }
 
+CONNECTIVITY_ANALYSIS_SYSTEM_PROMPTS["gpt-6.2-astra"] = (
+    CONNECTIVITY_ANALYSIS_SYSTEM_PROMPTS["gpt-6-luna"]
+)
+
 FLUX_OPERATOR_ANALYSIS_SYSTEM_PROMPTS = {
     "gpt-6-luna": f"""
         You are an Flux operator analysis agent. You analyze problems and provide insights
